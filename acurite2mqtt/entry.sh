@@ -43,4 +43,28 @@ bashio::log.info "AUTO_DISCOVERY =" $AUTO_DISCOVERY
 bashio::log.info "DEBUG =" $DEBUG
 bashio::log.blue "::::::::rtl_433 running output::::::::"
 
-rtl_433  $PROTOCOL -C $UNITS  -F mqtt://$MQTT_HOST:$MQTT_PORT,user=$MQTT_USERNAME,pass=$MQTT_PASSWORD,retain=$MQTT_RETAIN,events=$MQTT_TOPIC/events,states=$MQTT_TOPIC/states,devices=$MQTT_TOPIC[/model][/id][/channel:A]  -M time:tz:local -M protocol -M level | /scripts/rtl_433_mqtt_hass.py
+# The bridge reads rtl_433's events from MQTT, not from a pipe, so it runs
+# beside rtl_433. rtl_433 is meant to run forever: if it exits, or librtlsdr
+# reports the dongle gone (a USB reset leaves rtl_433 alive but looping on
+# "cb transfer status: 5"), stop everything and exit non-zero so the
+# Supervisor watchdog restarts the add-on and the dongle is reopened.
+BRIDGE="${BRIDGE:-/scripts/rtl_433_mqtt_hass.py}"
+"$BRIDGE" &
+BRIDGE_PID=$!
+
+set +e
+rtl_433  $PROTOCOL -C $UNITS  -F mqtt://$MQTT_HOST:$MQTT_PORT,user=$MQTT_USERNAME,pass=$MQTT_PASSWORD,retain=$MQTT_RETAIN,events=$MQTT_TOPIC/events,states=$MQTT_TOPIC/states,devices=$MQTT_TOPIC[/model][/id][/channel:A]  -M time:tz:local -M protocol -M level 2>&1 |
+while IFS= read -r line; do
+    printf '%s\n' "$line"
+    case "$line" in
+        *"cb transfer status: 5"*|*"No supported devices found"*|*"usb_claim_interface error"*)
+            bashio::log.error "SDR lost: ${line}"
+            pkill -x rtl_433
+            break
+            ;;
+    esac
+done
+
+bashio::log.error "rtl_433 stopped; exiting so the Supervisor watchdog restarts the add-on"
+kill "$BRIDGE_PID" 2>/dev/null
+exit 1
