@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.27]
+- Drop the armhf, armv7 and i386 builds: Home Assistant no longer supports them, and the Supervisor warned about them on every store refresh.
+
 ## [0.1.26]
 - Build on Home Assistant 2026.04+: default BUILD_FROM to ghcr.io/home-assistant/base:latest
 - Brightness sensors use unit "lx" (Home Assistant rejects "lux")
