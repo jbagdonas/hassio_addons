@@ -58,16 +58,19 @@ shutdown() {
     trap - TERM INT
     bashio::log.info "Stop requested; shutting down rtl_433 and the bridge"
     pkill -x rtl_433 2>/dev/null
-    kill "$BRIDGE_PID" "$PIPE_PID" "$SLEEP_PID" 2>/dev/null
+    for pid in $BRIDGE_PID $PIPE_PID $SLEEP_PID; do kill "$pid" 2>/dev/null; done
     wait
     exit 0
 }
+# bashio runs scripts with errexit and nounset: set every PID the handler
+# reads, and let a failed kill or wait fall through instead of exiting 1.
+BRIDGE_PID="" PIPE_PID="" SLEEP_PID=""
+set +e
 trap shutdown TERM INT
 
 "$BRIDGE" &
 BRIDGE_PID=$!
 
-set +e
 rtl_433  $PROTOCOL -C $UNITS  -F mqtt://$MQTT_HOST:$MQTT_PORT,user=$MQTT_USERNAME,pass=$MQTT_PASSWORD,retain=$MQTT_RETAIN,events=$MQTT_TOPIC/events,states=$MQTT_TOPIC/states,devices=$MQTT_TOPIC[/model][/id][/channel:A]  -M time:tz:local -M protocol -M level -F log 2>&1 |
 while IFS= read -r line; do
     printf '%s\n' "$line"

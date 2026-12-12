@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.33]
+- Fix the 0.3.32 shutdown: under bashio's nounset, an unset PID made the stop handler exit 1 instead of 0.
+
 ## [0.3.32]
 - Shut down cleanly on SIGTERM: a stop from the Supervisor now stops rtl_433 and the bridge and exits 0, which ends the "did not handle SIGTERM" warning on every update or stop.
 
