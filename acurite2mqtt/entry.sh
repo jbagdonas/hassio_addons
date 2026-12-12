@@ -49,6 +49,21 @@ bashio::log.blue "::::::::rtl_433 running output::::::::"
 # "cb transfer status: 5"), stop everything and exit non-zero so the
 # Supervisor watchdog restarts the add-on and the dongle is reopened.
 BRIDGE="${BRIDGE:-/scripts/rtl_433_mqtt_hass.py}"
+
+# A stop from the Supervisor (SIGTERM) is a clean shutdown: stop rtl_433 and
+# the bridge and exit 0. Bash only runs a trap between commands, so every
+# long-running step below runs in the background behind "wait", which a
+# trapped signal interrupts.
+shutdown() {
+    trap - TERM INT
+    bashio::log.info "Stop requested; shutting down rtl_433 and the bridge"
+    pkill -x rtl_433 2>/dev/null
+    kill "$BRIDGE_PID" "$PIPE_PID" "$SLEEP_PID" 2>/dev/null
+    wait
+    exit 0
+}
+trap shutdown TERM INT
+
 "$BRIDGE" &
 BRIDGE_PID=$!
 
@@ -63,12 +78,16 @@ while IFS= read -r line; do
             break
             ;;
     esac
-done
+done &
+PIPE_PID=$!
+wait "$PIPE_PID"
 
 # Wait before exiting: the Supervisor watchdog gives up after a burst of fast
 # failures, and a dongle that is still re-enumerating needs time to settle.
 RESTART_DELAY="${RESTART_DELAY:-30}"
 bashio::log.error "rtl_433 stopped; exiting in ${RESTART_DELAY}s so the Supervisor watchdog restarts the add-on"
 kill "$BRIDGE_PID" 2>/dev/null
-sleep "$RESTART_DELAY"
+sleep "$RESTART_DELAY" &
+SLEEP_PID=$!
+wait "$SLEEP_PID"
 exit 1

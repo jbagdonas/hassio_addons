@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.32]
+- Shut down cleanly on SIGTERM: a stop from the Supervisor now stops rtl_433 and the bridge and exits 0, which ends the "did not handle SIGTERM" warning on every update or stop.
+
 ## [0.3.31]
 - Wait 30 seconds before exiting after rtl_433 stops. Fast repeated exits used up the Supervisor watchdog's retries in under a minute and left the add-on in an error state.
 - Run rtl_433 with "-F log" so its own errors show up in the add-on log.
