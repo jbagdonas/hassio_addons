@@ -53,7 +53,7 @@ BRIDGE="${BRIDGE:-/scripts/rtl_433_mqtt_hass.py}"
 BRIDGE_PID=$!
 
 set +e
-rtl_433  $PROTOCOL -C $UNITS  -F mqtt://$MQTT_HOST:$MQTT_PORT,user=$MQTT_USERNAME,pass=$MQTT_PASSWORD,retain=$MQTT_RETAIN,events=$MQTT_TOPIC/events,states=$MQTT_TOPIC/states,devices=$MQTT_TOPIC[/model][/id][/channel:A]  -M time:tz:local -M protocol -M level 2>&1 |
+rtl_433  $PROTOCOL -C $UNITS  -F mqtt://$MQTT_HOST:$MQTT_PORT,user=$MQTT_USERNAME,pass=$MQTT_PASSWORD,retain=$MQTT_RETAIN,events=$MQTT_TOPIC/events,states=$MQTT_TOPIC/states,devices=$MQTT_TOPIC[/model][/id][/channel:A]  -M time:tz:local -M protocol -M level -F log 2>&1 |
 while IFS= read -r line; do
     printf '%s\n' "$line"
     case "$line" in
@@ -65,6 +65,10 @@ while IFS= read -r line; do
     esac
 done
 
-bashio::log.error "rtl_433 stopped; exiting so the Supervisor watchdog restarts the add-on"
+# Wait before exiting: the Supervisor watchdog gives up after a burst of fast
+# failures, and a dongle that is still re-enumerating needs time to settle.
+RESTART_DELAY="${RESTART_DELAY:-30}"
+bashio::log.error "rtl_433 stopped; exiting in ${RESTART_DELAY}s so the Supervisor watchdog restarts the add-on"
 kill "$BRIDGE_PID" 2>/dev/null
+sleep "$RESTART_DELAY"
 exit 1

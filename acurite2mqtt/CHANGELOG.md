@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.31]
+- Wait 30 seconds before exiting after rtl_433 stops. Fast repeated exits used up the Supervisor watchdog's retries in under a minute and left the add-on in an error state.
+- Run rtl_433 with "-F log" so its own errors show up in the add-on log.
+
 ## [0.3.30]
 - Recover from a lost SDR: a USB reset left rtl_433 running but looping on "cb transfer status: 5", so readings stopped while the add-on looked healthy. The add-on now exits with an error when rtl_433 stops or the dongle is lost, and the Supervisor watchdog restarts it.
 - The bridge script now runs beside rtl_433 instead of behind a pipe it never read, so the add-on can no longer outlive rtl_433.
